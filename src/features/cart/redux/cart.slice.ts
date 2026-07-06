@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import { addToCart as addToCartApi } from '@/data/helpers';
+import { addToCart as addToCartApi, removeFromCart as removeFromCartApi } from '@/data/helpers';
 import type { CartItem, CartState } from '@/types';
 
 export const STATUS_RESET_DELAY = 10000;
@@ -27,9 +27,32 @@ const applyOptimisticAdd = (cartItems: CartItem[], productId: number): CartItem[
 
 export const addToCart = createAsyncThunk<void, number>(
     'cart/addToCart',
-    async (productId, { dispatch }) => {
+    async (productId, { dispatch, rejectWithValue }) => {
         try {
             await addToCartApi(productId);
+        } catch (error) {
+            return rejectWithValue(
+                error instanceof Error
+                    ? error
+                    : new Error('Failed to add the product to your cart.')
+            );
+        } finally {
+            setTimeout(() => dispatch(resetCartStatus()), STATUS_RESET_DELAY);
+        }
+    }
+);
+
+export const removeFromCart = createAsyncThunk<void, number>(
+    'cart/removeFromCart',
+    async (productId, { dispatch, rejectWithValue }) => {
+        try {
+            await removeFromCartApi(productId);
+        } catch (error) {
+            return rejectWithValue(
+                error instanceof Error
+                    ? error
+                    : new Error('Failed to remove the product from your cart.')
+            );
         } finally {
             setTimeout(() => dispatch(resetCartStatus()), STATUS_RESET_DELAY);
         }
@@ -53,12 +76,29 @@ const cartSlice = createSlice({
         },
     },
     extraReducers: (builder) => {
-        builder.addCase(addToCart.pending, (state, action) => {
-            state.previousCartItems = state.cartItems;
-            state.cartItems = applyOptimisticAdd(state.cartItems, action.meta.arg);
-            state.cartStatus = 'pending';
-            state.error = undefined;
-        });
+        builder
+            .addCase(addToCart.pending, (state, action) => {
+                state.previousCartItems = state.cartItems;
+                state.cartItems = applyOptimisticAdd(state.cartItems, action.meta.arg);
+                state.cartStatus = 'pending';
+                state.error = undefined;
+            })
+            .addCase(addToCart.rejected, (state, action) => {
+                state.cartItems = state.previousCartItems;
+                state.error = action.payload as Error;
+            })
+            .addCase(removeFromCart.pending, (state, action) => {
+                state.previousCartItems = state.cartItems;
+                state.cartItems = state.cartItems.filter(
+                    (item) => item.productId !== action.meta.arg
+                );
+                state.cartStatus = 'pending';
+                state.error = undefined;
+            })
+            .addCase(removeFromCart.rejected, (state, action) => {
+                state.cartItems = state.previousCartItems;
+                state.error = action.payload as Error;
+            });
     },
 });
 
