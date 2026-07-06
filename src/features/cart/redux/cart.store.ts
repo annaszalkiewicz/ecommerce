@@ -10,7 +10,7 @@ import {
     persistStore,
 } from 'redux-persist';
 import { cartReducer, reset } from './cart.slice';
-import { cartPersistenceStorage } from './cart.persistence.storage';
+import { cartPersistenceStorage } from './cart.persistence';
 
 const persistConfig = {
     key: 'cart',

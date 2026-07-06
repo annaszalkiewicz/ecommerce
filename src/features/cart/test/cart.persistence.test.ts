@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loadCartItems, saveCartItems } from '@/features/cart/machine/cart.persistence';
-import { cartPersistenceStorage } from '@/features/cart/redux/cart.persistence.storage';
+import { cartPersistenceStorage } from '@/features/cart/redux/cart.persistence';
 
 const STORAGE_KEY = 'cart-storage';
 
-describe('cartPersistenceStorage', () => {
+describe('cartPersistence', () => {
     beforeEach(() => {
         localStorage.clear();
     });
