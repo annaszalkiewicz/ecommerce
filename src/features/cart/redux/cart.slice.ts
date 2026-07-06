@@ -1,4 +1,5 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { addToCart as addToCartApi } from '@/data/helpers';
 import type { CartItem, CartState } from '@/types';
 
 export const STATUS_RESET_DELAY = 10000;
@@ -13,6 +14,27 @@ const initialState: CartSliceState = {
     error: undefined,
     previousCartItems: [],
 };
+
+const applyOptimisticAdd = (cartItems: CartItem[], productId: number): CartItem[] => {
+    const existing = cartItems.find((item) => item.productId === productId);
+
+    return existing
+        ? cartItems.map((item) =>
+              item.productId === productId ? { ...item, quantity: item.quantity + 1 } : item
+          )
+        : [...cartItems, { productId, quantity: 1 }];
+};
+
+export const addToCart = createAsyncThunk<void, number>(
+    'cart/addToCart',
+    async (productId, { dispatch }) => {
+        try {
+            await addToCartApi(productId);
+        } finally {
+            setTimeout(() => dispatch(resetCartStatus()), STATUS_RESET_DELAY);
+        }
+    }
+);
 
 const cartSlice = createSlice({
     name: 'cart',
@@ -29,6 +51,14 @@ const cartSlice = createSlice({
             state.cartStatus = 'idle';
             state.error = undefined;
         },
+    },
+    extraReducers: (builder) => {
+        builder.addCase(addToCart.pending, (state, action) => {
+            state.previousCartItems = state.cartItems;
+            state.cartItems = applyOptimisticAdd(state.cartItems, action.meta.arg);
+            state.cartStatus = 'pending';
+            state.error = undefined;
+        });
     },
 });
 
