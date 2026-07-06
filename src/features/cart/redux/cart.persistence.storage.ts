@@ -21,10 +21,16 @@ export const cartPersistenceStorage: Storage = {
 
     setItem: async (_key, value) => {
         try {
-            const parsed = JSON.parse(value) as PersistedCartSlice;
-            const cartItems = Array.isArray(parsed.cartItems) ? parsed.cartItems : [];
+            const parsed = (
+                typeof value === 'string' ? JSON.parse(value) : value
+            ) as PersistedCartSlice;
+            let cartItems = parsed.cartItems;
 
-            saveCartItems(cartItems);
+            if (typeof cartItems === 'string') {
+                cartItems = JSON.parse(cartItems);
+            }
+
+            saveCartItems(Array.isArray(cartItems) ? cartItems : []);
         } catch {
             // Ignore malformed payloads.
         }

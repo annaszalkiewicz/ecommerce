@@ -1,8 +1,12 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CartItem } from '@/types';
+import { saveCartItems } from '@/features/cart/machine/cart.persistence';
 import { addToCart, cartReducer, reset, setCartItems } from '@/features/cart/redux/cart.slice';
+import { persistor, store } from '@/features/cart/redux/cart.store';
 import * as helpers from '@/data/helpers';
+
+const STORAGE_KEY = 'cart-storage';
 
 vi.mock('@/data/helpers', () => ({
     addToCart: vi.fn(),
@@ -20,9 +24,11 @@ const createTestStore = () =>
 const getInitialState = () => cartReducer(undefined, { type: '@@INIT' });
 
 describe('cart redux slice', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
         localStorage.clear();
         mockedAddToCart.mockReset();
+        store.dispatch(reset());
+        await persistor.flush();
     });
 
     it('starts in the idle state with an empty cart', () => {
@@ -123,5 +129,25 @@ describe('cart redux slice', () => {
         expect(state.error).toBeUndefined();
 
         vi.useRealTimers();
+    });
+
+    it('hydrates cartItems from persisted storage on rehydration', async () => {
+        const persisted: CartItem[] = [{ productId: 7, quantity: 3 }];
+        saveCartItems(persisted);
+
+        await persistor.rehydrate();
+
+        expect(store.getState().cart.cartItems).toEqual(persisted);
+    });
+
+    it('persists optimistic cart to localStorage on addToCart', async () => {
+        mockedAddToCart.mockReturnValue(new Promise<CartItem[]>(() => {}));
+
+        store.dispatch(addToCart(1));
+        await persistor.flush();
+
+        const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
+
+        expect(stored.state.cartItems).toEqual([{ productId: 1, quantity: 1 }]);
     });
 });
