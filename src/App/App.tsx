@@ -1,17 +1,28 @@
-import type { ComponentType, ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProductsList } from '@/features/productsList';
-import { Cart, CartMachineProvider, CartReduxProvider, getCartBackend } from '@/features/cart';
-import type { CartBackend } from '@/features/cart/cart.config';
+import { Cart } from '@/features/cart/components';
+import { getCartBackend } from '@/features/cart/cart.config';
+import { CartMachineProvider } from '@/features/cart/machine/cart.context';
 import styles from './App.module.scss';
 
-const cartProviderByBackend = {
-    store: CartMachineProvider,
-    machine: CartMachineProvider,
-    redux: CartReduxProvider,
-} satisfies Record<CartBackend, ComponentType<{ children: ReactNode }>>;
+const LazyCartReduxProvider = lazy(async () => {
+    const { CartReduxProvider } = await import('@/features/cart/redux/cart.provider');
 
-const CartProvider = cartProviderByBackend[getCartBackend()];
+    return { default: CartReduxProvider };
+});
+
+const CartProvider = ({ children }: { children: ReactNode }) => {
+    if (getCartBackend() === 'redux') {
+        return (
+            <Suspense fallback={null}>
+                <LazyCartReduxProvider>{children}</LazyCartReduxProvider>
+            </Suspense>
+        );
+    }
+
+    return <CartMachineProvider>{children}</CartMachineProvider>;
+};
 
 const AppContent = () => {
     const { t } = useTranslation();

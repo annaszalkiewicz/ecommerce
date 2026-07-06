@@ -1,14 +1,19 @@
 import '@/i18n';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
-import { App } from '@/App/App';
 import type { CartBackend } from '@/features/cart/cart.config';
-import { useCartStore } from '@/features/cart/store/cart.store';
-import { useProductsStore } from '@/features/productsList/store/productsList.store';
+import { saveCartItems } from '@/features/cart/machine/cart.persistence';
 
-export const renderApp = () => render(<App />);
+export const renderApp = async () => {
+    const { App } = await import('@/App/App');
 
-export const resetStores = () => {
+    return render(<App />);
+};
+
+export const resetStores = async () => {
+    const { useProductsStore } = await import('@/features/productsList/store/productsList.store');
+    const { useCartStore } = await import('@/features/cart/store/cart.store');
+
     useProductsStore.setState({
         productsList: [],
         isLoading: false,
@@ -19,11 +24,37 @@ export const resetStores = () => {
         cartItems: [],
         error: undefined,
     });
+
+    if (import.meta.env.VITE_CART_BACKEND === 'redux') {
+        const { resetReduxCartStore, persistor } = await import('@/features/cart/redux/cart.store');
+        resetReduxCartStore();
+        await persistor.flush();
+    }
 };
 
-export const setupIntegrationTest = ({
+export const setupIntegrationTest = async ({
     cartBackend = 'store',
 }: { cartBackend?: CartBackend } = {}) => {
-    resetStores();
     vi.stubEnv('VITE_CART_BACKEND', cartBackend);
+    vi.resetModules();
+    await resetStores();
+};
+
+export const seedCartWithItem = async (
+    quantity: number,
+    productId: number,
+    backend: CartBackend
+) => {
+    const cartItems = [{ productId, quantity }];
+
+    saveCartItems(cartItems);
+
+    if (backend === 'redux') {
+        const { store } = await import('@/features/cart/redux/cart.store');
+        const { setCartItems } = await import('@/features/cart/redux/cart.slice');
+        store.dispatch(setCartItems(cartItems));
+    } else if (backend === 'store') {
+        const { useCartStore } = await import('@/features/cart/store/cart.store');
+        useCartStore.setState({ cartItems, cartStatus: 'idle', error: undefined });
+    }
 };

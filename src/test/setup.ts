@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 
 // NOTE: stores must NOT be imported here. Each test file registers its own
@@ -11,6 +12,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    cleanup();
     vi.clearAllMocks();
     vi.useRealTimers();
 });

@@ -12,14 +12,14 @@ vi.mock('@/data/helpers', () => ({
 const mockedFetchProductsList = vi.mocked(helpers.fetchProductsList);
 
 describe('productsList integration', () => {
-    beforeEach(() => {
-        setupIntegrationTest();
+    beforeEach(async () => {
+        await setupIntegrationTest();
     });
 
     it('renders product card with correct info', async () => {
         mockedFetchProductsList.mockResolvedValue([productsListProduct]);
 
-        renderApp();
+        await renderApp();
 
         expect(screen.getByText('Loading products...')).toBeInTheDocument();
 
@@ -35,10 +35,10 @@ describe('productsList integration', () => {
         expect(screen.getByRole('button', { name: 'Add to cart' })).toBeInTheDocument();
     });
 
-    it('shows loading state while products are being fetched', () => {
+    it('shows loading state while products are being fetched', async () => {
         mockedFetchProductsList.mockReturnValue(new Promise(() => {}));
 
-        renderApp();
+        await renderApp();
 
         expect(screen.getByText('Loading products...')).toBeInTheDocument();
     });
@@ -46,7 +46,7 @@ describe('productsList integration', () => {
     it('shows fetch error when the products request fails', async () => {
         mockedFetchProductsList.mockRejectedValue(productsListFetchError);
 
-        renderApp();
+        await renderApp();
 
         await waitFor(() => {
             expect(screen.getByRole('alert')).toHaveTextContent(

@@ -5,19 +5,19 @@ import {
     useStoreCartError,
     useStoreCartItems,
     useStoreCartStatus,
-} from './store';
+} from './store/cart.selectors';
 import {
     useMachineCartActions,
     useMachineCartError,
     useMachineCartItems,
     useMachineCartStatus,
-} from './machine';
+} from './machine/cart.context';
 import {
     useReduxCartActions,
     useReduxCartError,
     useReduxCartItems,
     useReduxCartStatus,
-} from './redux';
+} from './redux/cart.selectors';
 
 interface CartHooks {
     useCartItems: () => CartItem[];
