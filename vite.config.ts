@@ -43,6 +43,7 @@ export default defineConfig({
                 'src/**/*.{test,spec}.{ts,tsx}',
                 'src/**/integration-tests/fixtures.ts',
                 'src/test/**',
+                'src/**/index.ts',
             ],
         },
     },

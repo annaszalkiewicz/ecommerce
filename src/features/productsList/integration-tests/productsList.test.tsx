@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import * as helpers from '@/data/helpers';
 import { renderApp, setupIntegrationTest } from '@/test/helpers/renderApp';
-import { productsListFetchError, productsListProduct } from './fixtures';
+import {
+    productsListFetchError,
+    productsListProduct,
+    productsListProductBrokenImage,
+} from './fixtures';
 
 vi.mock('@/data/helpers', () => ({
     addToCart: vi.fn(),
@@ -52,6 +56,34 @@ describe('productsList integration', () => {
             expect(screen.getByRole('alert')).toHaveTextContent(
                 `Failed to load products: ${productsListFetchError.message}`
             );
+        });
+    });
+
+    it('shows a placeholder when the product image fails to load', async () => {
+        mockedFetchProductsList.mockResolvedValue([productsListProductBrokenImage]);
+
+        await renderApp();
+
+        await waitFor(() => {
+            expect(
+                screen.getByRole('heading', { name: productsListProductBrokenImage.name })
+            ).toBeInTheDocument();
+        });
+
+        const img = screen.getByRole('img', { name: productsListProductBrokenImage.name });
+        fireEvent.error(img);
+
+        expect(img).not.toHaveAttribute('src', productsListProductBrokenImage.imgUrl);
+        expect(img.getAttribute('src')).toMatch(/^data:image\/svg\+xml/);
+    });
+
+    it('shows fetch error when the products request rejects a non-Error value', async () => {
+        mockedFetchProductsList.mockRejectedValue('timeout');
+
+        await renderApp();
+
+        await waitFor(() => {
+            expect(screen.getByRole('alert')).toHaveTextContent('Failed to load products: timeout');
         });
     });
 });
