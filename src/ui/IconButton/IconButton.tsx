@@ -4,8 +4,8 @@ export interface IconButtonProps {
     label: string;
     onClick: () => void;
     children: React.ReactNode;
+    className: string;
     type?: 'button' | 'submit' | 'reset';
-    className?: string;
 }
 
 export const IconButton = ({
@@ -17,7 +17,7 @@ export const IconButton = ({
 }: IconButtonProps) => (
     <button
         type={type}
-        className={className ? `${styles.iconButton} ${className}` : styles.iconButton}
+        className={`${styles.iconButton} ${className}`}
         onClick={onClick}
         aria-label={label}
     >

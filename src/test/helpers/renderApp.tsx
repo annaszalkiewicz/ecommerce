@@ -2,6 +2,7 @@ import '@/i18n';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import type { CartBackend } from '@/features/cart/cart.config';
+import type { CartItem } from '@/types';
 import { saveCartItems } from '@/features/cart/machine/cart.persistence';
 
 export const renderApp = async () => {
@@ -57,4 +58,14 @@ export const seedCartWithItem = async (
         const { useCartStore } = await import('@/features/cart/store/cart.store');
         useCartStore.setState({ cartItems, cartStatus: 'idle', error: undefined });
     }
+};
+
+const CART_STORAGE_KEY = 'cart-storage';
+
+export const seedLocalStorageCart = (cartItems: CartItem[]) => {
+    saveCartItems(cartItems);
+};
+
+export const corruptLocalStorageCart = () => {
+    localStorage.setItem(CART_STORAGE_KEY, 'not-json{{{');
 };

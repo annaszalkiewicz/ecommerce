@@ -3,12 +3,20 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as helpers from '@/data/helpers';
 import {
+    corruptLocalStorageCart,
     renderApp,
     seedCartWithItem as seedCartHelper,
+    seedLocalStorageCart,
     setupIntegrationTest,
 } from '@/test/helpers/renderApp';
 import type { CartItem } from '@/types';
-import { addToCartError, cartProduct, removeFromCartError, resolvedCartItem } from './fixtures';
+import {
+    addToCartError,
+    cartProduct,
+    nonErrorRejection,
+    removeFromCartError,
+    resolvedCartItem,
+} from './fixtures';
 
 vi.mock('@/data/helpers', () => ({
     addToCart: vi.fn(),
@@ -158,5 +166,170 @@ describe.each(['store', 'machine', 'redux'] as const)(
 
             expect(screen.getByRole('alert')).toBeInTheDocument();
         });
+
+        it('returns to idle after a successful add once the status reset delay elapses', async () => {
+            vi.useFakeTimers({ shouldAdvanceTime: true });
+            mockedAddToCart.mockResolvedValue(resolvedCartItem(cartProduct.id));
+
+            await loadProducts();
+
+            const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+            await user.click(screen.getByRole('button', { name: 'Add to cart' }));
+
+            const cart = within(getCartSection());
+
+            await waitFor(() => {
+                expect(cart.getByText(cartProduct.name)).toBeInTheDocument();
+            });
+
+            expect(cart.getByText('Syncing...')).toBeInTheDocument();
+
+            vi.advanceTimersByTime(10000);
+
+            await waitFor(() => {
+                expect(cart.queryByText('Syncing...')).not.toBeInTheDocument();
+            });
+        });
+
+        it('keeps the cart empty after a successful remove request', async () => {
+            mockedRemoveFromCart.mockResolvedValue([]);
+            await seedCartWithItem(1);
+
+            await loadProducts();
+
+            const cart = within(getCartSection());
+
+            await waitFor(() => {
+                expect(cart.getByText(cartProduct.name)).toBeInTheDocument();
+            });
+
+            const user = userEvent.setup();
+            await user.click(screen.getByRole('button', { name: 'Remove' }));
+
+            await waitFor(() => {
+                expect(cart.getByText('Your cart is empty.')).toBeInTheDocument();
+            });
+
+            expect(cart.queryByText(cartProduct.name)).not.toBeInTheDocument();
+        });
+
+        it('returns to idle after a successful remove once the status reset delay elapses', async () => {
+            vi.useFakeTimers({ shouldAdvanceTime: true });
+            mockedRemoveFromCart.mockResolvedValue([]);
+            await seedCartWithItem(1);
+
+            await loadProducts();
+
+            const cart = within(getCartSection());
+
+            await waitFor(() => {
+                expect(cart.getByText(cartProduct.name)).toBeInTheDocument();
+            });
+
+            const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+            await user.click(screen.getByRole('button', { name: 'Remove' }));
+
+            await waitFor(() => {
+                expect(cart.getByText('Your cart is empty.')).toBeInTheDocument();
+            });
+
+            vi.advanceTimersByTime(10000);
+
+            await waitFor(() => {
+                expect(cart.queryByText('Syncing...')).not.toBeInTheDocument();
+            });
+        });
+
+        it('rolls back the cart when add to cart rejects a non-Error value', async () => {
+            mockedAddToCart.mockRejectedValue(nonErrorRejection);
+
+            await loadProducts();
+
+            const user = userEvent.setup();
+            await user.click(screen.getByRole('button', { name: 'Add to cart' }));
+
+            const cart = within(getCartSection());
+
+            await waitFor(() => {
+                expect(cart.getByText('Your cart is empty.')).toBeInTheDocument();
+            });
+
+            expect(
+                screen.getByText('Could not add the item to your cart. Please try again.')
+            ).toBeInTheDocument();
+        });
+
+        it('rolls back the cart when remove rejects a non-Error value', async () => {
+            mockedRemoveFromCart.mockRejectedValue(nonErrorRejection);
+            await seedCartWithItem(1);
+
+            await loadProducts();
+
+            const cart = within(getCartSection());
+
+            await waitFor(() => {
+                expect(cart.getByText(cartProduct.name)).toBeInTheDocument();
+            });
+
+            const user = userEvent.setup();
+            await user.click(screen.getByRole('button', { name: 'Remove' }));
+
+            await waitFor(() => {
+                expect(cart.getByText(cartProduct.name)).toBeInTheDocument();
+            });
+
+            expect(screen.getByRole('alert')).toBeInTheDocument();
+        });
+
+        it('loads a persisted cart from localStorage on render', async ({ skip }) => {
+            if (backend !== 'redux') {
+                skip();
+            }
+
+            seedLocalStorageCart([{ productId: cartProduct.id, quantity: 2 }]);
+
+            const { persistor } = await import('@/features/cart/redux/cart.store');
+            await persistor.rehydrate();
+
+            await loadProducts();
+
+            const cart = within(getCartSection());
+
+            await waitFor(() => {
+                expect(cart.getByText(cartProduct.name)).toBeInTheDocument();
+            });
+
+            expect(cart.getByText(/2 × 19,99/)).toBeInTheDocument();
+        });
+
+        it('shows an empty cart when localStorage contains corrupt JSON', async ({ skip }) => {
+            if (backend !== 'machine') {
+                skip();
+            }
+
+            corruptLocalStorageCart();
+
+            await loadProducts();
+
+            expect(within(getCartSection()).getByText('Your cart is empty.')).toBeInTheDocument();
+        });
     }
 );
+
+describe('cart integration (invalid backend fallback)', () => {
+    beforeEach(async () => {
+        vi.stubEnv('VITE_CART_BACKEND', 'invalid');
+        vi.resetModules();
+        mockedFetchProductsList.mockResolvedValue([cartProduct]);
+    });
+
+    it('falls back to the default store backend when env is invalid', async () => {
+        await renderApp();
+
+        await waitFor(() => {
+            expect(screen.getByRole('heading', { name: cartProduct.name })).toBeInTheDocument();
+        });
+
+        expect(within(getCartSection()).getByText('Your cart is empty.')).toBeInTheDocument();
+    });
+});

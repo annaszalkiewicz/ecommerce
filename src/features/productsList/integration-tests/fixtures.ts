@@ -8,3 +8,10 @@ export const productsListProduct = createProduct({
 });
 
 export const productsListFetchError = new Error('Failed to fetch the products list.');
+
+export const productsListProductBrokenImage = createProduct({
+    name: 'Broken image product',
+    description: 'Product used to test image fallback.',
+    price: 2.99,
+    imgUrl: 'http://invalid.test/broken.png',
+});

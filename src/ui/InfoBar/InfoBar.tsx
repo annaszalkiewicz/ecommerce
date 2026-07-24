@@ -9,9 +9,7 @@ export type InfoBarVariant = 'success' | 'info' | 'error' | 'warning';
 export interface InfoBarProps {
     variant: InfoBarVariant;
     message: string;
-    onDismiss?: () => void;
-    role?: 'status' | 'alert';
-    dismissLabel?: string;
+    role: 'status' | 'alert';
 }
 
 const icons: Record<InfoBarVariant, React.FunctionComponent<React.SVGProps<SVGSVGElement>>> = {
@@ -21,13 +19,7 @@ const icons: Record<InfoBarVariant, React.FunctionComponent<React.SVGProps<SVGSV
     warning: WarningIcon,
 };
 
-export const InfoBar = ({
-    variant,
-    message,
-    onDismiss,
-    role = variant === 'error' ? 'alert' : 'status',
-    dismissLabel = 'Dismiss',
-}: InfoBarProps) => {
+export const InfoBar = ({ variant, message, role }: InfoBarProps) => {
     const Icon = icons[variant];
 
     return (
@@ -40,16 +32,6 @@ export const InfoBar = ({
                 focusable="false"
             />
             <span className={styles.message}>{message}</span>
-            {onDismiss && (
-                <button
-                    type="button"
-                    className={styles.dismiss}
-                    onClick={onDismiss}
-                    aria-label={dismissLabel}
-                >
-                    &times;
-                </button>
-            )}
         </div>
     );
 };

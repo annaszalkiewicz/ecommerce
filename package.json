@@ -20,7 +20,7 @@
         "test:watch:unit": "vitest --project unit",
         "test:watch:integration": "vitest --project integration",
         "test:unit:coverage": "vitest run --project unit --coverage --coverage.reportsDirectory=coverage/unit",
-        "test:integration:coverage": "vitest run --project integration --coverage --coverage.reportsDirectory=coverage/integration",
+        "test:integration:coverage": "vitest run --project integration --coverage --coverage.reportsDirectory=coverage/integration --coverage.exclude='src/data/helpers/**'",
         "preview": "vite preview",
         "prepare": "husky"
     },

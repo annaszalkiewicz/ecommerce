@@ -34,7 +34,7 @@ export const Cart = () => {
                 )}
             </header>
 
-            {cartError && <InfoBar variant="error" message={t('cart.error')} />}
+            {cartError && <InfoBar variant="error" message={t('cart.error')} role="alert" />}
 
             {lines.length === 0 ? (
                 <p className={styles.empty}>{t('cart.empty')}</p>
