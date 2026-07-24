@@ -1,0 +1,58 @@
+.info-bar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+
+  padding: 0.5rem 1rem;
+  border: 0.0625rem solid currentcolor;
+  border-radius: 0.25rem;
+
+  font-size: 0.875rem;
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  background-color: currentcolor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.message {
+  flex: 1;
+  color: #212121;
+}
+
+.success {
+  color: #2e7d32;
+
+  .icon {
+    mask-image: url('../../assets/icons/success.svg');
+  }
+}
+
+.info {
+  color: #1a73e8;
+
+  .icon {
+    mask-image: url('../../assets/icons/info.svg');
+  }
+}
+
+.error {
+  color: #c62828;
+
+  .icon {
+    mask-image: url('../../assets/icons/error.svg');
+  }
+}
+
+.warning {
+  color: #f9a825;
+
+  .icon {
+    mask-image: url('../../assets/icons/warning.svg');
+  }
+}
